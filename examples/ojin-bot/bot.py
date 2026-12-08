@@ -337,7 +337,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         OjinVideoSettings(
             api_key=CREDS.api_key,
             config_id=CREDS.config_id,
-            ws_url="wss://models.ojin.foo/realtime",  # Ojin's staging WebSocket URL
         ),
     )
 
