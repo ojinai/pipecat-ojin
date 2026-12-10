@@ -10,7 +10,10 @@ Ojin inference server joins your LiveKit room as the ``ojin-avatar`` participant
 publishes the avatar's audio and video there itself. The bot only sends TTS audio and
 control messages to Ojin, so the transport's audio and video out are disabled.
 
-Install (from the repository root, with Python 3.11 or newer):
+Install (in a Python 3.11+ virtual environment at the repository root, as in the
+README; run from the root, then ``cd examples/foundational``). This installs
+``pipecat-ojin`` from PyPI, not from your checkout; to use the local checkout instead,
+also run ``uv pip install -e .`` (or ``pip install -e .``) in the root:
 
     pip install pipecat-ojin "pipecat-ai[livekit,silero,deepgram,groq,elevenlabs]" python-dotenv
 
@@ -21,7 +24,7 @@ Configure a ``.env`` file in the directory you run from (never commit it):
     ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID    text-to-speech
     LIVEKIT_URL                           wss://<your-project>.livekit.cloud
     LIVEKIT_API_KEY, LIVEKIT_API_SECRET   used here to mint the bot and avatar tokens
-    LIVEKIT_ROOM_NAME                     optional, defaults to "ojin-demo"
+    LIVEKIT_ROOM_NAME                     optional, defaults to "ojin-demo" (shared; set your own)
 
 Run:
 
