@@ -31,8 +31,12 @@ does not review or maintain it. Report issues at
 
 ## Install
 
+Needs Python 3.11 or newer. Use a virtual environment (macOS ships an older system Python):
+
 ```bash
-pip install pipecat-ojin
+uv venv --python ">=3.11" && source .venv/bin/activate   # uv finds or downloads a suitable Python
+uv pip install pipecat-ojin
+# without uv: python3 -m venv .venv (with a 3.11+ python3) && source .venv/bin/activate && pip install pipecat-ojin
 ```
 
 This pulls in `pipecat-ai` and `ojin-client[stv]`. You provide the STT / LLM /
@@ -123,12 +127,28 @@ code should use `OjinVideoService` with `webrtc=`.
 - **Single-file foundational example:**
   [`examples/foundational/ojin_livekit_avatar.py`](examples/foundational/ojin_livekit_avatar.py)
   runs a voice agent (Deepgram, Groq, ElevenLabs) and has the Ojin avatar join a
-  LiveKit room through direct WebRTC. The file's docstring lists the install
-  command and the environment variables it needs (an Ojin API key and Face model
-  config ID, your provider keys, and your LiveKit URL, API key and secret). Run it
-  from a directory holding your `.env` with `python ojin_livekit_avatar.py`, then
-  join the same room from any LiveKit client. The LiveKit server must be reachable
-  by Ojin, so a server on `localhost` will not work.
+  LiveKit room through direct WebRTC. The LiveKit server must be reachable by Ojin,
+  so a server on `localhost` will not work.
+
+  1. Clone this repository, `cd examples/foundational`, and install with the command in
+     the file's docstring (inside the venv above).
+  2. Copy [`env.example`](examples/foundational/env.example) to `.env` in that
+     directory and fill in every key; it says where
+     each one comes from. Set `LIVEKIT_ROOM_NAME` to a name only you use: the
+     default, `ojin-demo`, is shared by everyone who runs the example on a project.
+  3. Run `python ojin_livekit_avatar.py`. The bot waits for you to join, greets you,
+     and exits when you leave.
+  4. Join the room and watch. Create a token for yourself (the example's own
+     `livekit` package can do it; use the same room name and the key and secret from
+     your `.env`):
+
+     ```bash
+     python -c "from livekit import api; print(api.AccessToken('KEY', 'SECRET').with_identity('me').with_grants(api.VideoGrants(room_join=True, room='my-ojin-test-room')).to_jwt())"
+     ```
+
+     Then open [meet.livekit.io](https://meet.livekit.io), choose **Custom**, and paste
+     your `LIVEKIT_URL` and the token. The avatar appears as `ojin-avatar`
+     (the first frame can take a few seconds after you join).
 - **Fuller agent:** [`examples/ojin-bot/`](examples/ojin-bot/) is a runnable voice
   and avatar agent with its own README.
 
