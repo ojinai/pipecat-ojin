@@ -31,7 +31,9 @@ does not review or maintain it. Report issues at
 
 ## Install
 
-Needs Python 3.11 or newer. Use a virtual environment (macOS ships an older system Python):
+Needs Python 3.11 or newer. Use a virtual environment (macOS ships an older system Python).
+If you are trying the examples below, clone this repository first and run these
+commands in its root; otherwise run them in your own project:
 
 ```bash
 uv venv --python ">=3.11" && source .venv/bin/activate   # uv finds or downloads a suitable Python
@@ -61,8 +63,9 @@ pipeline = Pipeline(
 ```
 
 The avatar's frame size comes from your Face model (`config_id`) — set your
-transport's `video_out_width` / `video_out_height` to match it (the example uses
-512×512).
+transport's `video_out_width` / `video_out_height` to match it. The size is not
+fixed: a test run of the foundational example received 1024×1024 video from the
+avatar, so check your own Face model's size.
 
 Get your `OJIN_API_KEY` and a Face model `OJIN_CONFIG_ID` from
 [ojin.ai](https://ojin.ai) (docs: [docs.ojin.ai](https://docs.ojin.ai)).
@@ -130,27 +133,34 @@ code should use `OjinVideoService` with `webrtc=`.
   LiveKit room through direct WebRTC. The LiveKit server must be reachable by Ojin,
   so a server on `localhost` will not work.
 
-  1. Clone this repository, `cd examples/foundational`, and install with the command in
-     the file's docstring (inside the venv above).
+  1. Clone this repository and create the venv in its root (see Install). Install the
+     example's dependencies from the root with the command in the file's docstring. That
+     command installs `pipecat-ojin` **from PyPI**, not from your checkout. To run your
+     local checkout instead (for example when contributing), also run
+     `uv pip install -e .` in the root. Then `cd examples/foundational`.
   2. Copy [`env.example`](examples/foundational/env.example) to `.env` in that
      directory and fill in every key; it says where
      each one comes from. Set `LIVEKIT_ROOM_NAME` to a name only you use: the
-     default, `ojin-demo`, is shared by everyone who runs the example on a project.
-  3. Run `python ojin_livekit_avatar.py`. The bot waits for you to join, greets you,
-     and exits when you leave.
+     default, `ojin-demo`, is shared by everyone who runs the example on a project, and
+     `env.example` ships a placeholder (`ojin-demo-<your-name>`) that you must replace.
+  3. Run `python ojin_livekit_avatar.py`. The bot greets you when you join and
+     exits when you (any participant other than the avatar) leave.
   4. Join the room and watch. Create a token for yourself (the example's own
      `livekit` package can do it; use the same room name and the key and secret from
      your `.env`):
 
      ```bash
-     python -c "from livekit import api; print(api.AccessToken('KEY', 'SECRET').with_identity('me').with_grants(api.VideoGrants(room_join=True, room='my-ojin-test-room')).to_jwt())"
+     python -c "from livekit import api; print(api.AccessToken('KEY', 'SECRET').with_identity('me').with_grants(api.VideoGrants(room_join=True, room='ojin-demo-<your-name>')).to_jwt())"
      ```
 
      Then open [meet.livekit.io](https://meet.livekit.io), choose **Custom**, and paste
-     your `LIVEKIT_URL` and the token. The avatar appears as `ojin-avatar`
-     (the first frame can take a few seconds after you join).
-- **Fuller agent:** [`examples/ojin-bot/`](examples/ojin-bot/) is a runnable voice
-  and avatar agent with its own README.
+     your `LIVEKIT_URL` and the token. The avatar appears as `ojin-avatar`; the first
+     frame can take around 10 to 15 seconds. libwebrtc and STUN/TURN errors in the
+     bot's log about unused network interfaces, and Pipecat deprecation warnings,
+     can be ignored.
+- **Fuller agent:** [`examples/ojin-bot/`](examples/ojin-bot/) is also runnable (browser
+  WebRTC or Daily) and has its own README and `env.example`. The foundational example
+  above is the one to start with for LiveKit.
 
 ## Deployment
 
@@ -167,7 +177,7 @@ runs from your pipeline.
   `OjinVideoService`. The SDK shapes the feed for you, so this usually means the
   pipeline isn't producing audio rather than a chunking problem.
 - **Garbled or stretched video** — your transport's `video_out_width` /
-  `video_out_height` must match the Face model's frame size (`image_size`, e.g. `512×512`).
+  `video_out_height` must match the Face model's frame size (`image_size`, e.g. `1024×1024`).
 - **Higher latency than expected** — run the pipeline server-side in US East over a
   stable connection; don't run it on an end-user device.
 - **`No backend servers available`** — inference capacity is momentarily exhausted; retry shortly.
