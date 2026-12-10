@@ -34,8 +34,9 @@ does not review or maintain it. Report issues at
 Needs Python 3.11 or newer. Use a virtual environment (macOS ships an older system Python):
 
 ```bash
-python3.11 -m venv .venv && source .venv/bin/activate   # or: uv venv --python 3.11 && source .venv/bin/activate
-pip install pipecat-ojin                                  # or: uv pip install pipecat-ojin
+uv venv --python ">=3.11" && source .venv/bin/activate   # uv finds or downloads a suitable Python
+uv pip install pipecat-ojin
+# without uv: python3 -m venv .venv (with a 3.11+ python3) && source .venv/bin/activate && pip install pipecat-ojin
 ```
 
 This pulls in `pipecat-ai` and `ojin-client[stv]`. You provide the STT / LLM /
@@ -129,9 +130,10 @@ code should use `OjinVideoService` with `webrtc=`.
   LiveKit room through direct WebRTC. The LiveKit server must be reachable by Ojin,
   so a server on `localhost` will not work.
 
-  1. Install with the command in the file's docstring (inside the venv above).
-  2. Copy [`examples/foundational/env.example`](examples/foundational/env.example)
-     to `.env` in the directory you run from and fill in every key; it says where
+  1. Clone this repository, `cd examples/foundational`, and install with the command in
+     the file's docstring (inside the venv above).
+  2. Copy [`env.example`](examples/foundational/env.example) to `.env` in that
+     directory and fill in every key; it says where
      each one comes from. Set `LIVEKIT_ROOM_NAME` to a name only you use: the
      default, `ojin-demo`, is shared by everyone who runs the example on a project.
   3. Run `python ojin_livekit_avatar.py`. The bot waits for you to join, greets you,
