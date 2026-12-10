@@ -13,7 +13,7 @@ control messages to Ojin, so the transport's audio and video out are disabled.
 Install (in a Python 3.11+ virtual environment at the repository root, as in the
 README; run from the root, then ``cd examples/foundational``). This installs
 ``pipecat-ojin`` from PyPI, not from your checkout; to use the local checkout instead,
-also run ``uv pip install -e .`` in the root:
+also run ``uv pip install -e .`` (or ``pip install -e .``) in the root:
 
     pip install pipecat-ojin "pipecat-ai[livekit,silero,deepgram,groq,elevenlabs]" python-dotenv
 

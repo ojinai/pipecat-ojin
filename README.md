@@ -137,7 +137,7 @@ code should use `OjinVideoService` with `webrtc=`.
      example's dependencies from the root with the command in the file's docstring. That
      command installs `pipecat-ojin` **from PyPI**, not from your checkout. To run your
      local checkout instead (for example when contributing), also run
-     `uv pip install -e .` in the root. Then `cd examples/foundational`.
+     `uv pip install -e .` (or `pip install -e .`) in the root. Then `cd examples/foundational`.
   2. Copy [`env.example`](examples/foundational/env.example) to `.env` in that
      directory and fill in every key; it says where
      each one comes from. Set `LIVEKIT_ROOM_NAME` to a name only you use: the
