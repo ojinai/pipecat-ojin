@@ -190,8 +190,10 @@ Full-duplex models stream exact digital silence (all-zero PCM) while they are
 quiet. The service passes the first 500 ms of such silence through, then drops
 older silence and keeps only the newest 200 ms as a lead-in to the next audible
 audio, so the avatar does not fall behind during long quiet stretches. This is on
-by default and does not touch audio from normal TTS services. To tune or disable
-it, set `OjinVideoSettings(drop_idle_silence=False)`, `idle_silence_hangover_ms`,
+by default. Audio from normal TTS services is unchanged unless it contains an
+all-zero run longer than the 500 ms passthrough (for example a long pause from an
+SSML break): such a pause is shortened to about 700 ms. To keep long TTS pauses
+intact, or to tune the gate, set `OjinVideoSettings(drop_idle_silence=False)`, `idle_silence_hangover_ms`,
 `idle_silence_preroll_ms` or `idle_silence_peak_threshold` (0 means exact digital
 silence only).
 

@@ -119,8 +119,9 @@ class OjinVideoSettings:
     # next reply play from the oldest silence and the lag grows with every quiet
     # second. When True (default), silence beyond ``idle_silence_hangover_ms`` is
     # dropped (only the newest ``idle_silence_preroll_ms`` is kept as a lead-in to
-    # the next audible audio). Normal TTS audio is unaffected. Set False to send
-    # every frame as before.
+    # the next audible audio). Normal TTS audio is unaffected unless it holds an
+    # all-zero run longer than the hangover (that pause is shortened). Set False to
+    # send every frame as before.
     drop_idle_silence: bool = True
     idle_silence_hangover_ms: float = 500.0
     idle_silence_preroll_ms: float = 200.0
