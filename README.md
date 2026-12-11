@@ -158,6 +158,10 @@ code should use `OjinVideoService` with `webrtc=`.
      frame can take around 10 to 15 seconds. libwebrtc and STUN/TURN errors in the
      bot's log about unused network interfaces, and Pipecat deprecation warnings,
      can be ignored.
+- **OpenAI Realtime (speech-to-speech):** [`examples/openai-realtime/`](examples/openai-realtime/)
+  runs OpenAI's live speech-to-speech model in a LiveKit room with the Ojin avatar rendering
+  its voice, with its own README and `env.example`. It relies on the idle-silence handling
+  described under "Full-duplex speech-to-speech models" below.
 - **Fuller agent:** [`examples/ojin-bot/`](examples/ojin-bot/) is also runnable (browser
   WebRTC or Daily) and has its own README and `env.example`. The foundational example
   above is the one to start with for LiveKit.
