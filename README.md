@@ -158,6 +158,10 @@ code should use `OjinVideoService` with `webrtc=`.
      frame can take around 10 to 15 seconds. libwebrtc and STUN/TURN errors in the
      bot's log about unused network interfaces, and Pipecat deprecation warnings,
      can be ignored.
+- **OpenAI Realtime (speech-to-speech):** [`examples/openai-realtime/`](examples/openai-realtime/)
+  runs OpenAI's live speech-to-speech model in a LiveKit room with the Ojin avatar rendering
+  its voice, with its own README and `env.example`. It relies on the idle-silence handling
+  described under "Full-duplex speech-to-speech models" below.
 - **Fuller agent:** [`examples/ojin-bot/`](examples/ojin-bot/) is also runnable (browser
   WebRTC or Daily) and has its own README and `env.example`. The foundational example
   above is the one to start with for LiveKit.
@@ -183,6 +187,19 @@ runs from your pipeline.
 - **`No backend servers available`** — inference capacity is momentarily exhausted; retry shortly.
 
 Full guidance lives at **[docs.ojin.ai](https://docs.ojin.ai)** → Guides → Optimizing Performance / Troubleshooting.
+
+## Full-duplex speech-to-speech models
+
+Full-duplex models stream exact digital silence (all-zero PCM) while they are
+quiet. The service passes the first 500 ms of such silence through, then drops
+older silence and keeps only the newest 200 ms as a lead-in to the next audible
+audio, so the avatar does not fall behind during long quiet stretches. This is on
+by default. Audio from normal TTS services is unchanged unless it contains an
+all-zero run longer than the 500 ms passthrough (for example a long pause from an
+SSML break): such a pause is shortened to about 700 ms. To keep long TTS pauses
+intact, or to tune the gate, set `OjinVideoSettings(drop_idle_silence=False)`, `idle_silence_hangover_ms`,
+`idle_silence_preroll_ms` or `idle_silence_peak_threshold` (0 means exact digital
+silence only).
 
 ## Compatibility
 
