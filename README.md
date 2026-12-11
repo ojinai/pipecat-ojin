@@ -184,6 +184,17 @@ runs from your pipeline.
 
 Full guidance lives at **[docs.ojin.ai](https://docs.ojin.ai)** → Guides → Optimizing Performance / Troubleshooting.
 
+## Full-duplex speech-to-speech models
+
+Full-duplex models stream exact digital silence (all-zero PCM) while they are
+quiet. The service passes the first 500 ms of such silence through, then drops
+older silence and keeps only the newest 200 ms as a lead-in to the next audible
+audio, so the avatar does not fall behind during long quiet stretches. This is on
+by default and does not touch audio from normal TTS services. To tune or disable
+it, set `OjinVideoSettings(drop_idle_silence=False)`, `idle_silence_hangover_ms`,
+`idle_silence_preroll_ms` or `idle_silence_peak_threshold` (0 means exact digital
+silence only).
+
 ## Compatibility
 
 | Requirement | Version |

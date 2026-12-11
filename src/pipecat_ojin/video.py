@@ -49,6 +49,8 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from pipecat_ojin._silence import IdleSilenceGate
+
 logger = logging.getLogger(__name__)
 
 # Per-session Perfetto trace output dir (same layout as the python-sdk example).
@@ -112,6 +114,19 @@ class OjinVideoSettings:
     # pushes no audio/video downstream. None -> the WebSocket path (frames pushed to
     # transport.output()). A failed or unsupported WebRTC session is a fatal error.
     webrtc: Optional[WebRTCSettings] = None
+    # Full-duplex speech-to-speech models stream exact digital silence (all-zero
+    # PCM) while quiet. The avatar renders that as idle, so queueing it makes the
+    # next reply play from the oldest silence and the lag grows with every quiet
+    # second. When True (default), silence beyond ``idle_silence_hangover_ms`` is
+    # dropped (only the newest ``idle_silence_preroll_ms`` is kept as a lead-in to
+    # the next audible audio). Normal TTS audio is unaffected. Set False to send
+    # every frame as before.
+    drop_idle_silence: bool = True
+    idle_silence_hangover_ms: float = 500.0
+    idle_silence_preroll_ms: float = 200.0
+    # A frame counts as silence when every sample is within this many int16 LSBs of
+    # zero. 0 = exact digital silence only (the full-duplex case).
+    idle_silence_peak_threshold: int = 0
 
 
 class _PushFrameOutput:
@@ -186,6 +201,7 @@ class OjinVideoService(FrameProcessor):
         self._can_start_playback = True  # gate open by default; close to defer A/V
         self._first_video_pushed = False  # one-shot: first real frame forwarded
         self._waiting_for_first_tts = False
+        self._silence_gate = IdleSilenceGate.from_settings(settings)
         self._trace = session_trace
         self._output = _PushFrameOutput(self)
         self._stv = stv_client or OjinSTVClient(
@@ -282,6 +298,7 @@ class OjinVideoService(FrameProcessor):
             await self._stv.start()
         elif isinstance(frame, TTSStartedFrame):
             self._waiting_for_first_tts = True
+            self._silence_gate.reset()
             await self._stv.start_turn()
             await self.push_frame(frame, direction)
         elif isinstance(frame, TTSAudioRawFrame):
@@ -290,17 +307,23 @@ class OjinVideoService(FrameProcessor):
                 # must time the first *real* audio. It never reaches the client (which
                 # would discard it too) and leaves TTFB un-armed for the next frame.
                 return
+            pcm = self._silence_gate.process(
+                frame.audio, frame.sample_rate, frame.num_channels
+            )
+            if not pcm:
+                # Idle silence beyond the hangover: dropped (or held as pre-roll)
+                # so it cannot queue ahead of the next speech.
+                return
             if self._waiting_for_first_tts:
                 self._waiting_for_first_tts = False
                 await self.start_ttfb_metrics()
-            await self._stv.send_tts_audio(
-                frame.audio, frame.sample_rate, frame.num_channels
-            )
+            await self._stv.send_tts_audio(pcm, frame.sample_rate, frame.num_channels)
         elif isinstance(frame, InterruptionFrame):
             # Barge-in on the pipeline's GATED interruption signal only. InterruptionFrame is
             # broadcast solely when interruptions are actually allowed (e.g. DeepgramFlux
             # ``should_interrupt`` / a UserTurnStartStrategy's ``enable_interruptions``), so
             # honoring it here respects the configured interruption policy.
+            self._silence_gate.reset()
             await self._stv.interrupt()
             await self.push_frame(frame, direction)
         elif isinstance(frame, (EndFrame, CancelFrame)):
