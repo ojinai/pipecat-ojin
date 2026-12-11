@@ -35,8 +35,14 @@ def main() -> None:
         .to_jwt()
     )
     query = urlencode({"liveKitUrl": url, "token": token})
-    OUT.touch(mode=0o600)
-    OUT.write_text(f"https://meet.livekit.io/custom?{query}\n")
+    # Open with owner-only mode and truncate, and fix the mode of a pre-existing file
+    # before the token is written.
+    fd = os.open(OUT, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, f"https://meet.livekit.io/custom?{query}\n".encode())
+    finally:
+        os.close(fd)
     print(f"Wrote {OUT} for room {room!r}. Open the link in your browser.")
 
 

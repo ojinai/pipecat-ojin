@@ -12,14 +12,17 @@ LiveKit room as the ``ojin-avatar`` participant and publishes the avatar's audio
 video there itself. The bot only sends the model's audio and control messages to Ojin,
 so the transport's audio and video out are disabled.
 
-Full-duplex models stream exact digital silence while they are quiet. Recent
-``pipecat-ojin`` releases drop that idle silence so the avatar does not fall behind
+Full-duplex models stream exact digital silence while they are quiet. ``pipecat-ojin`` 0.1.8 and
+newer drop that idle silence so the avatar does not fall behind
 (on by default; see "Full-duplex speech-to-speech models" in the repository README).
 
 Install (in a Python 3.11+ virtual environment at the repository root, as in the
 README; run from the root, then ``cd examples/openai-realtime``):
 
-    pip install pipecat-ojin "pipecat-ai[openai,livekit,silero]" python-dotenv
+    pip install -e . "pipecat-ai[openai,livekit,silero]" python-dotenv
+
+(``-e .`` installs this checkout, which has the idle-silence handling from 0.1.8; once
+that is on PyPI, ``pip install pipecat-ojin`` works too.)
 
 Configure a ``.env`` file in the directory you run from (never commit it):
 
@@ -178,7 +181,7 @@ async def main() -> None:
         ),
     )
 
-    started = False
+    user_id: str | None = None  # the participant who started the conversation
 
     @transport.event_handler("on_audio_track_subscribed")
     async def on_audio_track_subscribed(_transport, participant_id: str) -> None:
@@ -188,16 +191,17 @@ async def main() -> None:
 
     @transport.event_handler("on_participant_connected")
     async def on_participant_connected(_transport, participant_id: str) -> None:
-        nonlocal started
-        if not started and not is_avatar_identity(participant_id):
-            started = True
+        nonlocal user_id
+        if user_id is None and not is_avatar_identity(participant_id):
+            user_id = participant_id
             await worker.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_participant_disconnected")
     async def on_participant_disconnected(
         _transport, participant_id: str, *_args
     ) -> None:
-        if not is_avatar_identity(participant_id):
+        # Other viewers may come and go; only the user who started the call ends it.
+        if participant_id == user_id:
             await worker.cancel()
 
     runner = WorkerRunner()
