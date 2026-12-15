@@ -12,7 +12,7 @@ from pipecat_ojin.video import (
     OjinVideoSettings,
 )
 
-__version__ = "0.1.7"
+__version__ = "0.1.8"
 
 __all__ = [
     "OjinBotStartedSpeakingFrame",

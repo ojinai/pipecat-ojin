@@ -3,6 +3,24 @@
 All notable changes to `pipecat-ojin` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.8] - 2026-12-11
+
+- **Fixed: the avatar fell further behind during quiet stretches of a full-duplex
+  speech-to-speech model.** Those models stream exact digital silence (all-zero
+  PCM) while quiet. The avatar renders it as idle, but it was still queued, so the
+  next reply played from the oldest queued silence and the lag grew with every
+  quiet second (seconds after a minute or two). `OjinVideoService` and
+  `OjinSTVWebRTCService` now pass a short silence through (500 ms), then drop
+  older silence and keep only the newest 200 ms as a lead-in to the next audible
+  audio, so lag stays flat and speech starts promptly. No noise-floor workaround
+  is needed. Normal TTS audio is unchanged unless it holds an all-zero run longer
+  than 500 ms (a long pause is then shortened to about 700 ms); set
+  `drop_idle_silence=False` to keep such pauses intact.
+- New `OjinVideoSettings` fields, all optional: `drop_idle_silence` (default
+  `True`; set `False` for the old behaviour), `idle_silence_hangover_ms` (500),
+  `idle_silence_preroll_ms` (200) and `idle_silence_peak_threshold` (0 = exact
+  digital silence only; raise it to treat very quiet noise as silence too).
+
 ## [0.1.7] - 2026-11-23
 
 - Added `examples/foundational/ojin_livekit_avatar.py`, a single-file example that

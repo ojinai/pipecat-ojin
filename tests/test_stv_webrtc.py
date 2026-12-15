@@ -643,3 +643,28 @@ class TestPausedTTSResume(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIdleSilenceDrop:
+    """All-zero audio from a full-duplex model is not streamed to the server forever."""
+
+    async def test_long_digital_silence_is_bounded_and_speech_follows(self) -> None:
+        fake = FakeSTVWebRTCClient()
+        svc = _adapter(fake)
+        zeros = TTSAudioRawFrame(audio=b"\x00" * 960, sample_rate=24000, num_channels=1)
+        for _ in range(1000):  # 20 s of 20 ms frames
+            await svc.process_frame(zeros, FrameDirection.DOWNSTREAM)
+        sent = [c for c in fake.calls if c[0] == "send_tts_audio"]
+        assert sum(len(c[1]) for c in sent) <= 24000 * 2 * 0.52
+        await svc.process_frame(_audio(), FrameDirection.DOWNSTREAM)
+        last = [c for c in fake.calls if c[0] == "send_tts_audio"][-1]
+        assert last[1].endswith(_audio().audio)
+        assert len(last[1]) <= len(_audio().audio) + 24000 * 2 * 0.2 + 4
+
+    async def test_switch_off_sends_every_frame(self) -> None:
+        fake = FakeSTVWebRTCClient()
+        svc = _adapter(fake, drop_idle_silence=False)
+        zeros = TTSAudioRawFrame(audio=b"\x00" * 960, sample_rate=24000, num_channels=1)
+        for _ in range(100):
+            await svc.process_frame(zeros, FrameDirection.DOWNSTREAM)
+        assert len([c for c in fake.calls if c[0] == "send_tts_audio"]) == 100

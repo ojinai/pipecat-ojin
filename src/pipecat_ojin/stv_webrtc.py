@@ -39,6 +39,7 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from pipecat_ojin._silence import IdleSilenceGate
 from pipecat_ojin.video import (
     OjinBotStartedSpeakingFrame,
     OjinBotStoppedSpeakingFrame,
@@ -81,6 +82,7 @@ class OjinSTVWebRTCService(FrameProcessor):
         self._settings = settings
         self._first_video_pushed = False
         self._waiting_for_first_tts = False
+        self._silence_gate = IdleSilenceGate.from_settings(settings)
         self._trace = session_trace
         self._stv = stv_client or OjinSTVWebRTCClient(
             webrtc_settings=webrtc_settings,
@@ -150,18 +152,23 @@ class OjinSTVWebRTCService(FrameProcessor):
             await self._stv.start()
         elif isinstance(frame, TTSStartedFrame):
             self._waiting_for_first_tts = True
+            self._silence_gate.reset()
             await self._stv.start_turn()
             await self.push_frame(frame, direction)
         elif isinstance(frame, TTSAudioRawFrame):
             if self._is_trailing_silence(frame):
                 return
+            pcm = self._silence_gate.process(
+                frame.audio, frame.sample_rate, frame.num_channels
+            )
+            if not pcm:
+                return
             if self._waiting_for_first_tts:
                 self._waiting_for_first_tts = False
                 await self.start_ttfb_metrics()
-            await self._stv.send_tts_audio(
-                frame.audio, frame.sample_rate, frame.num_channels
-            )
+            await self._stv.send_tts_audio(pcm, frame.sample_rate, frame.num_channels)
         elif isinstance(frame, InterruptionFrame):
+            self._silence_gate.reset()
             await self._stv.interrupt()
             await self.push_frame(frame, direction)
         elif isinstance(frame, (EndFrame, CancelFrame)):
